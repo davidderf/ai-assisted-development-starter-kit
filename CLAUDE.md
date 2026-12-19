@@ -167,11 +167,12 @@ Write E2E tests, but do not run them locally - they run in the post-deploy pipel
    5. Your human partner decides which findings get fixed. If they ask to defer a Critical finding, check whether the change touches PHI, PII or money. If it does, refuse, name what it touches, and start the fix: it must be fixed before the workflow continues.
    6. Fix and file findings as in the Correctness Review, sub-steps 5 and 6: one fix at a time, each reviewed and in its own commit that names what was fixed (e.g., `#12 bug: Fix parallel refunds overdrawing the balance`), and every deferred finding filed as an issue with its link listed. Findings resolved by the very same change are one fix. When the reviewer brought back a finding that already has an issue, close that issue once its fix is pushed, with a comment saying where it was fixed: `gh issue close <filed-issue> --comment "Fixed in <commit> on <branch>, for #<branch issue>."`
 
-   A change touches PHI, PII or money if either of these says so:
+   A change touches PHI, PII or money if any of these says so:
    - The design's `**PHI, PII or money:**` line says "Yes". Cite the line.
-   - The branch diff handles it, whatever the design says. Cite the `file:line`. Look for patient data in entities, DTOs and API responses; personal data such as names, email addresses, phone numbers, postal addresses and government ID numbers, under any field name; and amounts, balances, payments and refunds.
+   - The branch diff handles it, or existing code that the changed lines call does, whatever the design says. Cite the `file:line`. Look for patient data in entities, DTOs and API responses; personal data such as names, email addresses, phone numbers, postal addresses and government ID numbers, under any field name; and amounts, balances, payments and refunds.
+   - An adversarial finding's effect is exposed PHI or PII, or money moved wrongly, even when the failing code is not in the diff. Cite the finding.
 
-   A missing design or a missing line is not a "No": the diff decides.
+   A missing design or a missing line is not a "No": the diff, the code it calls and the findings decide.
 
    **Proceed** when all findings are fixed and committed or filed as issues, or the review was skipped as allowed above.
 
@@ -184,6 +185,6 @@ Write E2E tests, but do not run them locally - they run in the post-deploy pipel
 1. Investigation: Create a `bug/` branch, or a `hotfix/` branch when your human partner says it is an urgent production bug (see Branch Naming); hotfixes follow these same steps. Then investigate the bug using the `systematic-debugging` skill. Collaborate with your human partner during troubleshooting for information you do not have access to, i.e., production data, cloud log messages, etc. Remind your human partner that production data (files or pasted in chat) should be anonymized and no secrets should be shared (in files or in chat).
 2. Resolution: Resolve the bug using TDD and ask your human partner to review code changes before commit. **Proceed** when code changes are approved.
 3. Code Review: Same as the feature workflow's Correctness Review, without the plan-specific parts (closing checks, rulings, review package). **Proceed** when all findings are fixed and committed or filed as issues.
-4. Adversarial Review: Same as the feature workflow's Adversarial Review. A bug fix usually has no design, so the diff decides whether it touches PHI, PII or money. **Proceed** when all findings are fixed and committed or filed as issues, or the review was skipped as allowed there.
+4. Adversarial Review: Same as the feature workflow's Adversarial Review. A bug fix usually has no design, so the diff, the code it calls and the findings decide whether it touches PHI, PII or money. **Proceed** when all findings are fixed and committed or filed as issues, or the review was skipped as allowed there.
 5. Final Build and Test: Perform a "clean", "build", and "test" on the codebase. Verify the build is clean and no warnings (treat warnings as errors) and that all tests pass.
 6. Pull Request: Create a pull request with a `## Commits` section (see Commit Messages) and `Closes #<issue>` (see Issue Status), give your human partner the URL to review, and monitor it's build. Investigate build errors and fix, asking your human partner for review before a commit. Once the build is green, ask your human partner if you should monitor the pull request for comments to address. When addressing comments collaborate with your human partner when necessary and ask your human partner to review code changes before commit.

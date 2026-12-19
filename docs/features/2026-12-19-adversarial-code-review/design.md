@@ -61,12 +61,13 @@ Issue #3 settled the structure: an agent for the reviewer, with the gate rules i
 
 ### Does the change touch PHI, PII or money?
 
-Yes if either source says so:
+Yes if any source says so:
 
 - **The design** declares it. The reason given is the declaration.
-- **The branch diff** handles it. The reason given is the `file:line`. The AI looks for patient data in entities, DTOs and API responses; personal data such as names, email addresses, phone numbers, postal addresses and government ID numbers; and amounts, balances, payments and refunds.
+- **The branch diff** handles it, or existing code that the changed lines call does: a one-line retry can make an unchanged refund run twice. The reason given is the `file:line`. The AI looks for patient data in entities, DTOs and API responses; personal data such as names, email addresses, phone numbers, postal addresses and government ID numbers; and amounts, balances, payments and refunds.
+- **An adversarial finding** has exposed PHI or PII, or money moved wrongly, as its effect, even when the failing code is not in the diff. The reason given is the finding.
 
-A bug fix, or a design written before this feature, has no declaration, so the diff decides. A missing declaration never counts as a "no".
+A bug fix, or a design written before this feature, has no declaration, so the other two decide. A missing declaration never counts as a "no".
 
 ### Bug Fixes workflow
 
