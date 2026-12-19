@@ -24,8 +24,9 @@ The dispatch prompt always has:
 
 It may also have the design and plan paths, `Ruling:` lines recorded during
 implementation, and Correctness Review findings that were deferred, with
-their issue links. Those findings are already tracked: don't report them
-again.
+their issue links. Grade each deferred finding by the Severity table below.
+If it is Critical, report it as a finding and add its issue link to the
+Location. If it is not, leave it out of Findings: the issue tracks it.
 
 Read the change:
 
