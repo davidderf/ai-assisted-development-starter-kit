@@ -115,24 +115,24 @@ Suggested commit message: `#8 task: Add logging scenarios and baseline`. Wait fo
 Logs are for troubleshooting and observability (alerting).
 
 - NEVER log PHI, PII, secrets, credentials, or other sensitive data, including but not limited to ILogger, console.log, and error messages. Log identifiers that a human partner with the right access can look up. An identifier that is itself sensitive (e.g., a medical record number or email address) is not logged: use the internal ID.
-- When troubleshooting a credential or request header, log only whether it is present and as expected (e.g., `HasCredential`, `IsBearerScheme`), never any part of its value. A malformed header can put the credential in an unexpected part, such as the scheme.
+- Never log request or response bodies. For a credential, or a header that could carry sensitive data (e.g., `Authorization`, `Cookie`), log only whether it is present and as expected (e.g., `HasCredential`, `IsBearerScheme`), never any part of its value. A malformed header can put the credential in an unexpected part, such as the scheme.
 - Log the route pattern (`/appointments/:id`), never the URL.
-- Framework and library logs follow the same rules. Filter or turn off any that could write sensitive data (e.g., EF Core's `SaveChangesFailed` event, ASP.NET Core's request path).
+- Framework and library logs follow the same rules. Filter or turn off any that could write sensitive data (e.g., EF Core's `SaveChangesFailed` event, ASP.NET Core's unhandled exception log, and its request path, including the `RequestPath` scope).
 - Write each message for a human partner, with the identifiers that matter.
 - Structured logging only: message templates with named placeholders, never string interpolation or concatenation of values. Splitting a long constant template across lines is fine.
 
 | Level       | Use for                                                                                                                                                                                                                                                        |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Debug       | The happy path in detail. Backend: entry and successful exit of public methods at the edges of the system (controllers/endpoints, services, handlers, external client calls), not private helpers or simple getters. Frontend: route changes and user actions. |
-| Information | The happy path at a high level, and decisions that change the flow.                                                                                                                                                                                            |
+| Information | The happy path at a high level, decisions that change the flow, and expected outcomes that end it early (e.g., not found, invalid input, request cancelled by the caller).                                                                                     |
 | Warning     | Unexpected errors or events the code recovers from, including caught exceptions.                                                                                                                                                                               |
-| Error       | Exceptions the code does not recover from, and critical errors that stop the flow and return early.                                                                                                                                                            |
+| Error       | Exceptions the code does not recover from, and critical errors that stop the flow and return early. Never an expected outcome.                                                                                                                                 |
 
 Exceptions, at Warning and Error alike:
 
 - Pass the exception object to the logger with a message that says in plain language what the code was trying to do, with the identifiers that matter. Never log only `ex.Message` or text built from it.
 - Log each exception once, where it is handled. Code that rethrows does not log it.
-- When a library's exception or its inner exceptions could contain sensitive data (e.g., a database error that quotes a duplicate value), log its type, field name if available, source file and line number from the stack trace if available, and our identifiers instead of the object. Take the file and line from the first stack frame in our own code. Never log the stack trace as text or `ex.ToString()`: both can include sensitive data.
+- When an exception, or any exception inside it, could contain sensitive data, or you can't tell, log the exception types, field name if available, source file and line number from the stack trace if available, and our identifiers instead of the object. This includes our own exceptions that wrap a library's (e.g., a database error that quotes a duplicate value, an HTTP client error that carries the request). Take the file and line from the first stack frame in our own code. In these cases, never log any exception message, the stack trace as text or `ex.ToString()`: all can include sensitive data.
 - Never put sensitive data in the message of an exception you throw, and never turn on EF Core's sensitive data logging.
 
 Default minimum level, which configuration can lower in production when troubleshooting:

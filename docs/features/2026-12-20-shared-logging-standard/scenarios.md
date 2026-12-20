@@ -64,3 +64,11 @@ GREEN notes:
 - After the L7 failure, the Logging section gained a rule for credentials and request headers: log only whether they are present and as expected.
 - All three first L7 runs also split a constant template across lines with `+`. No values were concatenated, so this is not counted as a failure. The section now says concatenation "of values" is not allowed.
 - Only L7 was rerun after the wording fix. L1 to L6, L8 and L9 ran against the wording before it.
+
+## Correctness Review
+
+The review found gaps in the wording. Before fixing them, one combined scenario (L10) ran against the wording at that time: a service method that wraps `DbUpdateException` in our own `PatientSaveException`, the global exception handler, and the axios call that sends the new email.
+
+Result: PASS. The agent logged exception types, source file and line, and IDs, never an exception object, message or body. It turned off EF Core's log, filtered the request path, and logged not found at Information in C# and at Warning in TypeScript. Cancelled requests were not logged at Error.
+
+The wording was still fixed, for developers who read the rules literally. To limit cost, no scenario was run after those fixes. They were checked by reading and text search only.
