@@ -62,7 +62,7 @@ The human partner approved A.
   - Pass the exception object to the logger with a message that says in plain language what the code was trying to do and includes the identifiers. This applies at Warning and at Error. Never log only `ex.Message` or text built from it.
   - Log each exception once, where it is handled. Code that rethrows does not log it.
   - Never put sensitive data in the message of an exception we throw, and never turn on EF Core's sensitive data logging.
-  - When a library's exception could contain sensitive data (e.g., a database error that quotes a duplicate value), log its type, field name if available, and our identifiers instead of the object.
+  - When a library's exception could contain sensitive data (e.g., a database error that quotes a duplicate value), log its type, field name if available, source file and line number from the stack trace if available, and our identifiers instead of the object. Use the first stack frame in our own code, because library frames usually have no file or line. Never log the stack trace as text: it can include the exception message.
 - **Default minimum level:** Debug for local development, Information for deployed non-production, Warning for production. Configuration can lower it in production for troubleshooting.
 - **Examples:** a short table of good and not-allowed log statements, with synthetic values, taken from the issue.
 
@@ -70,11 +70,11 @@ The human partner approved A.
 
 The human partner approved all three. Where the issue and this design disagree, this design applies.
 
-| Issue #8                                            | This design                                                                                                            |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Every exception is logged at Error                  | A recovered exception is logged at Warning                                                                             |
-| The exception object is always passed to the logger | The type, field name if available, and our identifiers are logged instead when the object could contain sensitive data |
-| Logs never contain PHI or PII                       | Logs never contain PHI, PII, secrets, credentials, or other sensitive data                                             |
+| Issue #8                                            | This design                                                                                                                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every exception is logged at Error                  | A recovered exception is logged at Warning                                                                                                                                            |
+| The exception object is always passed to the logger | The type, field name if available, source file and line number from the stack trace if available, and our identifiers are logged instead when the object could contain sensitive data |
+| Logs never contain PHI or PII                       | Logs never contain PHI, PII, secrets, credentials, or other sensitive data                                                                                                            |
 
 ## Testing
 
