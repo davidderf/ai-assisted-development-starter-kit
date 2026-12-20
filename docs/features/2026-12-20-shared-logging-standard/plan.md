@@ -143,16 +143,17 @@ Default minimum level, which configuration can lower in production when troubles
 | Deployed non-production (e.g., dev, test) | Information |
 | Production                                | Warning     |
 
-| Situation                                    | Level       | Log                                                                                                |
-| -------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------- |
-| Endpoint entered                             | Debug       | `"Getting appointment {AppointmentId}"`                                                            |
-| Reminder goes by SMS because of a preference | Information | `"Sending reminder {ReminderId} by {Channel}"`                                                     |
-| SMS times out, code falls back to email      | Warning     | Exception object + `"SMS send failed for reminder {ReminderId}, falling back to email"`            |
-| Database call throws while rescheduling      | Error       | Exception object + `"Failed to save changes to appointment {AppointmentId} while rescheduling it"` |
-| Rejected: no context                         | n/a         | Exception object + `"An error occurred"`                                                           |
-| Rejected: interpolated, not a template       | n/a         | `$"Saved appointment {appointment.Id}"`                                                            |
-| Rejected: exception logged as text           | n/a         | `"Save failed: " + ex.Message`                                                                     |
-| Rejected: contains PHI                       | n/a         | `"Saved appointment for Pat Example, DOB 1980-01-01"`                                              |
+| Situation                                                          | Level       | Log                                                                                                                                |
+| ------------------------------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Endpoint entered                                                   | Debug       | `"Getting appointment {AppointmentId}"`                                                                                            |
+| Reminder goes by SMS because of a preference                       | Information | `"Sending reminder {ReminderId} by {Channel}"`                                                                                     |
+| SMS times out, code falls back to email                            | Warning     | Exception object + `"SMS send failed for reminder {ReminderId}, falling back to email"`                                            |
+| Database call times out while rescheduling                         | Error       | Exception object + `"Failed to save changes to appointment {AppointmentId} while rescheduling it"`                                 |
+| Save fails on a duplicate email, code returns a "duplicate" result | Warning     | No exception object: `"Could not create patient {PatientId}, duplicate {FieldName}: {ExceptionType} at {SourceFile}:{LineNumber}"` |
+| Rejected: no context                                               | n/a         | Exception object + `"An error occurred"`                                                                                           |
+| Rejected: interpolated, not a template                             | n/a         | `$"Saved appointment {appointment.Id}"`                                                                                            |
+| Rejected: exception logged as text                                 | n/a         | `"Save failed: " + ex.Message`                                                                                                     |
+| Rejected: contains PHI                                             | n/a         | `"Saved appointment for Pat Example, DOB 1980-01-01"`                                                                              |
 ```
 
 **Step 3: README.** In the CLAUDE.md row, change "security rules for PHI, code discipline and hygiene" to "security rules for PHI, logging, code discipline and hygiene".
