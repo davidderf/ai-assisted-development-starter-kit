@@ -7,7 +7,7 @@
 
 ## Security
 
-- NEVER log PHI including but not limited to ILogger, console.log, and error messages - log appropriate identifiers and references that allow troubleshooting.
+- What must never be logged, including PHI, PII and secrets: see [Logging](#logging).
 - NEVER leak PHI including but not limited to system constructed URLs, logs, redirects, internal API paths, referrer headers, analytics event properties, error response bodies, or stack traces.
 - NEVER hardcode secrets
 - NEVER ask the developer to paste a credential into the chat including but not limited to API tokens, access keys, OAuth client secrets. Hand them the local command to set it themselves and wait for confirmation. Applies even if the developer volunteers.
@@ -17,6 +17,51 @@
 - Specs, plans, test fixtures, commit messages, and PR descriptions use synthetic data only - never real or realistic PHI.
 - All endpoints require authentication by default.
 - Guard access by **role**. Roles have a single source of truth.
+
+## Logging
+
+Logs are for troubleshooting and observability (alerting).
+
+- NEVER log PHI, PII, secrets, credentials, or other sensitive data, including but not limited to ILogger, console.log, and error messages. Log identifiers that a human partner with the right access can look up. An identifier that is itself sensitive (e.g., a medical record number or email address) is not logged: use the internal ID.
+- Never log request or response bodies. For a credential, or a header that could carry sensitive data (e.g., `Authorization`, `Cookie`), log only whether it is present and as expected (e.g., `HasCredential`, `IsBearerScheme`), never any part of its value. A malformed header can put the credential in an unexpected part, such as the scheme.
+- Log the route pattern (`/appointments/:id`), never the URL.
+- Framework and library logs follow the same rules. Filter or turn off any that could write sensitive data (e.g., EF Core's `SaveChangesFailed` event, ASP.NET Core's unhandled exception log, and its request path, including the `RequestPath` scope).
+- Write each message for a human partner, with the identifiers that matter.
+- Structured logging only: message templates with named placeholders, never string interpolation or concatenation of values. Splitting a long constant template across lines is fine.
+
+| Level       | Use for                                                                                                                                                                                                                                                        |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Debug       | The happy path in detail. Backend: entry and successful exit of public methods at the edges of the system (controllers/endpoints, services, handlers, external client calls), not private helpers or simple getters. Frontend: route changes and user actions. |
+| Information | The happy path at a high level, decisions that change the flow, and expected outcomes that end it early (e.g., not found, invalid input, request cancelled by the caller).                                                                                     |
+| Warning     | Unexpected errors or events the code recovers from, including caught exceptions.                                                                                                                                                                               |
+| Error       | Exceptions the code does not recover from, and critical errors that stop the flow and return early. Never an expected outcome.                                                                                                                                 |
+
+Exceptions, at Warning and Error alike:
+
+- Pass the exception object to the logger with a message that says in plain language what the code was trying to do, with the identifiers that matter. Never log only `ex.Message` or text built from it.
+- Log each exception once, where it is handled. Code that rethrows does not log it.
+- When an exception, or any exception inside it, could contain sensitive data, or you can't tell, log the exception types, field name if available, source file and line number from the stack trace if available, and our identifiers instead of the object. This includes our own exceptions that wrap a library's (e.g., a database error that quotes a duplicate value, an HTTP client error that carries the request). Take the file and line from the first stack frame in our own code. In these cases, never log any exception message, the stack trace as text or `ex.ToString()`: all can include sensitive data.
+- Never put sensitive data in the message of an exception you throw, and never turn on EF Core's sensitive data logging.
+
+Default minimum level, which configuration can lower in production when troubleshooting:
+
+| Environment                               | Level       |
+| ----------------------------------------- | ----------- |
+| Local development                         | Debug       |
+| Deployed non-production (e.g., dev, test) | Information |
+| Production                                | Warning     |
+
+| Situation                                                          | Level       | Log                                                                                                                                |
+| ------------------------------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Endpoint entered                                                   | Debug       | `"Getting appointment {AppointmentId}"`                                                                                            |
+| Reminder goes by SMS because of a preference                       | Information | `"Sending reminder {ReminderId} by {Channel}"`                                                                                     |
+| SMS times out, code falls back to email                            | Warning     | Exception object + `"SMS send failed for reminder {ReminderId}, falling back to email"`                                            |
+| Database call times out while rescheduling                         | Error       | Exception object + `"Failed to save changes to appointment {AppointmentId} while rescheduling it"`                                 |
+| Save fails on a duplicate email, code returns a "duplicate" result | Warning     | No exception object: `"Could not create patient {PatientId}, duplicate {FieldName}: {ExceptionType} at {SourceFile}:{LineNumber}"` |
+| Rejected: no context                                               | n/a         | Exception object + `"An error occurred"`                                                                                           |
+| Rejected: interpolated, not a template                             | n/a         | `$"Saved appointment {appointment.Id}"`                                                                                            |
+| Rejected: exception logged as text                                 | n/a         | `"Save failed: " + ex.Message`                                                                                                     |
+| Rejected: contains PHI                                             | n/a         | `"Saved appointment for Pat Example, DOB 1980-01-01"`                                                                              |
 
 ## Code Discipline
 
